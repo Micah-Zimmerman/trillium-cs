@@ -1,45 +1,96 @@
 function love.load()
 	math.randomseed(os.time())
-	background = love.graphics.newImage("Images/vietnambackground.png")
-	enemies = {
-	}
-	countdownWaveSection = 5
-	mothuel = love.graphics.newImage("Images/mothuel.png")
-	cursor = love.graphics.newImage("Images/cursor.png")
-	playershots = {}
-	enemyshots = {}
-	love.mouse.setVisible(false)
-	font = love.graphics.newFont(15)
-	cooldown = 0
-	backgroundWorldX = 1600 * -2.5
-	backgroundWorldY = 900 * -2.5
-	autofire = false
-	screenWidth = love.graphics.getWidth()
-	screenHeight = love.graphics.getHeight()
-	player = { x = 0, y = 0, health = 100, damage = 20 }
-	wavecleared = false
-	paused = false
-	shop = false
-	autofirecooldown = 0
-	exitButtonWidth = 100
-	exitButtonHeight = 50
-	exitButtonX = screenWidth - exitButtonWidth - 40
-	exitButtonY = screenHeight - exitButtonHeight - 40
-	debugMenu = false
-	debugMenuCooldown = 0
-	spawnTimer = 1
-	wave = 1 
+	--var sec 1
 	howManyWavesections = {
 		[1] = 3,
 		[2] = 5,
 	}
+	rockcount = 0
+	screenWidth = love.graphics.getWidth()
+	screenHeight = love.graphics.getHeight()
+	wave = 1 
 	waveSection = howManyWavesections[wave]
+	--var sec 2
+	autofire = false
+	background = love.graphics.newImage("Images/vietnambackground.png")
+	backgroundWorldY = 900 * -2.5
+	backgroundWorldX = 1600 * -2.5
+	chunkWidth = 1600
+	chunkHeight = 1600
+	chunks = {}
+	cooldown = 0
+	countdownWaveSection = 5
+	cursor = love.graphics.newImage("Images/cursor.png")
+	enemies = {}
+	enemyshots = {}
+	exitButtonWidth = 100
+	exitButtonHeight = 50
+	exitButtonX = screenWidth - exitButtonWidth - 40
+	exitButtonY = screenHeight - exitButtonHeight - 40
 	enemiesInTheWaveSection = {
 	 	{ {0}, {2}, {1}},
 		{ {0}, {7}, {6}, {5}, {4}}
 	}
 	enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][0]) or 0
+	font = love.graphics.newFont(15)
+	mothuel = love.graphics.newImage("Images/mothuel.png")
+	playershots = {}
+	love.mouse.setVisible(false)
+	backgroundWorldX = 1600 * -2.5
+	player = { x = 0, y = 0, health = 100, damage = 20 }
+	wavecleared = false
+	paused = false
+	shop = false
+	autofirecooldown = 0
+	debugMenu = false
+	debugMenuCooldown = 0
+	spawnTimer = 1
 	angle = -99999999
+	generateWorld = true
+	enviorment = {
+		rock = { },
+		}
+end
+function genWorld()	
+	while true do
+		for _, rock in ipairs(enviorment.rock) do
+			if math.abs(rock.x - player.x) < 1000 and math.abs(rock.y - player.y) < 1000  and not rock.counted then
+					rockcount = rockcount + 1
+					rock.counted = true
+				end
+				if math.abs(rock.x - player.x) > 1000 or math.abs(rock.y - player.y) > 1000  and rock.counted then
+					rock.counted = false
+					rockcount = rockcount - 1
+				end
+				if rockcount >= 10 then
+					generateWorld = false 
+					break
+				end
+				if rockcount < 10 then
+					generateWorld = true
+				end
+		end
+		if generateWorld then
+			local rockX = math.random(-800, 800)
+			for _, rock in ipairs(enviorment.rock) do
+				while math.abs(rockX - rock.x) < 1000 do
+					rockX = math.random(player.x - 800, player.x + 800)
+				end
+			end
+			local rockY = math.random(-800, 800)
+			for _, rock in ipairs(enviorment.rock) do
+				while math.abs(rockY - rock.y) < 1000 do
+					rockY = math.random(player.y - 800, player.y + 800)
+				end
+			end
+			local rockWidth = math.random(50, 150)
+			local rockHeight = math.random(50, 150)
+			table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight, counted = false })
+		end
+		if rockcount >= 10 then
+			break
+		end
+	end
 end
 function enemyspawn()
 	local spawnDistance = math.random(200, 400)
@@ -96,7 +147,7 @@ function spawnEnemiesForWaveSection(dt)
 	else
 		spawnTimer = spawnTimer - dt
 	end
-	if enemiesThisWaveSection <= 0 and and waveSection > 0 then
+	if enemiesThisWaveSection <= 0 and waveSection > 0 then
 		if #enemies == 0 then
 			enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][1]) or 0	
 			waveSection = waveSection - 1		
@@ -104,6 +155,7 @@ function spawnEnemiesForWaveSection(dt)
 			countdownWaveSection = countdownWaveSection - dt
 	end
 	endWave()
+	end
 end
 function love.mousepressed(mouseX, mouseY, button)
 	if not paused and button == 1 and cooldown <= 0 and autofire == false then
@@ -168,6 +220,7 @@ function love.draw()
 		love.graphics.rectangle("fill", squareX, squareY, squareSize, squareSize)	
 		love.graphics.draw(mothuel, squareX + (squareSize - imageWidth) / 2, squareY + (squareSize - imageHeight) / 2, 0, imageScale, imageScale)
 	end
+
 	-- health bar
 	love.graphics.setColor(1, 0, 0)
 	love.graphics.rectangle("fill", screenWidth - 20 - 300, 10, 300 * (player.health / 100), 60)
@@ -199,7 +252,10 @@ function love.draw()
 		love.graphics.print(tostring(player.x), 10, 10)
 		love.graphics.print(tostring(player.y), 10, 30)
 	end
-
+	for i in ipairs (enviorment.rock) do
+		love.graphics.setColor(0, 0, 0)
+		love.graphics.rectangle("fill", enviorment.rock[i].x - player.x + screenWidth / 2, enviorment.rock[i].y - player.y + screenHeight / 2, enviorment.rock[i].width, enviorment.rock[i].height)
+	end
 	for _, enemy in ipairs(enemies) do
 		drawenemy(enemy)
 	end
@@ -259,18 +315,20 @@ function love.draw()
 		drawDebugButton(tostring(#enemies) .. " Enemies", 10, 50 + 2 * (font:getHeight("Kill em all") * 1.5 + 30))
 		drawDebugButton("End Wave", 10, 50 + 3 * (font:getHeight("Kill em all") * 1.5 + 30))
 		love.graphics.setColor(0, 0, 0)
+		drawDebugButton("rocks: " .. tostring(#enviorment.rock), 10, 50 + 4 * (font:getHeight("Kill em all") * 1.5 + 30))
 		local debugMenuTitleHeight = font:getHeight("Dev Menu")
 		local debugMenuTitleWidth = font:getWidth("Dev Menu") 
 		love.graphics.rectangle("fill", 0, 0, debugMenuTitleWidth * 2 + 20, debugMenuTitleHeight * 2 + 20)
 		love.graphics.setColor(1, 1, 1)
 		love.graphics.print("Dev Menu", 10, 10, 0, 2, 2)
-		love.graphics.setColor(0, 0, 0)
+		love.graphics.setColor(0, 0, 0)		
 	end
 	love.graphics.setColor(1, 1, 1)
 	love.graphics.draw(cursor, mouseX, mouseY, 0, 0.12, 0.12, cursor:getWidth() / 2, cursor:getHeight() / 2)
 end
 
 function love.update(dt)
+	genWorld()
 	mouseX, mouseY = love.mouse.getPosition()
 	screenWidth = love.graphics.getWidth()
 	screenHeight = love.graphics.getHeight()
@@ -351,6 +409,7 @@ function love.update(dt)
 			end
 		end
 	end
+
 	local playershotSpeed = 500
 	for index = #enemies, 1, -1 do
 		local enemy = enemies[index]
