@@ -1,5 +1,6 @@
 function love.load()
 	math.randomseed(os.time())
+	math.random(); math.random(); math.random()
 	--var sec 1
 	howManyWavesections = {
 		[1] = 3,
@@ -13,6 +14,8 @@ function love.load()
 	--var sec 2
 	autofire = false
 	background = love.graphics.newImage("Images/vietnambackground.png")
+	backgroundHeight = background:getHeight()
+	backgroundWidth = background:getWidth()
 	backgroundWorldY = 900 * -2.5
 	backgroundWorldX = 1600 * -2.5
 	chunkWidth = 1600
@@ -31,7 +34,7 @@ function love.load()
 	 	{ {0}, {2}, {1}},
 		{ {0}, {7}, {6}, {5}, {4}}
 	}
-	enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][0]) or 0
+	enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][1]) or 0
 	font = love.graphics.newFont(15)
 	mothuel = love.graphics.newImage("Images/mothuel.png")
 	playershots = {}
@@ -50,45 +53,20 @@ function love.load()
 	enviorment = {
 		rock = { },
 		}
+	prevrockx = 0
+	prevrocky = 0
 end
-function genWorld()	
-	while true do
-		for _, rock in ipairs(enviorment.rock) do
-			if math.abs(rock.x - player.x) < 1000 and math.abs(rock.y - player.y) < 1000  and not rock.counted then
-					rockcount = rockcount + 1
-					rock.counted = true
-				end
-				if math.abs(rock.x - player.x) > 1000 or math.abs(rock.y - player.y) > 1000  and rock.counted then
-					rock.counted = false
-					rockcount = rockcount - 1
-				end
-				if rockcount >= 10 then
-					generateWorld = false 
-					break
-				end
-				if rockcount < 10 then
-					generateWorld = true
-				end
-		end
-		if generateWorld then
-			local rockX = math.random(-800, 800)
-			for _, rock in ipairs(enviorment.rock) do
-				while math.abs(rockX - rock.x) < 1000 do
-					rockX = math.random(player.x - 800, player.x + 800)
-				end
-			end
-			local rockY = math.random(-800, 800)
-			for _, rock in ipairs(enviorment.rock) do
-				while math.abs(rockY - rock.y) < 1000 do
-					rockY = math.random(player.y - 800, player.y + 800)
-				end
-			end
-			local rockWidth = math.random(50, 150)
-			local rockHeight = math.random(50, 150)
-			table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight, counted = false })
-		end
-		if rockcount >= 10 then
-			break
+function genWorld()
+	local atempts = 0
+	while generateWorld do
+		local rockX = math.random(-backgroundWidth / 2, backgroundWidth / 2)
+		local rockY = math.random(-backgroundHeight / 2, backgroundHeight / 2)
+		local rockWidth = math.random(50, 150)
+		local rockHeight = math.random(50, 150)
+		table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight})
+		atempts = atempts + 1
+		if atempts > 1000 then
+			generateWorld = false
 		end
 	end
 end
@@ -185,7 +163,7 @@ function love.mousepressed(mouseX, mouseY, button)
 			paused = false
 			wave = wave + 1
 			waveSection = howManyWavesections[wave]
-			enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][0]) or 0
+			enemiesThisWaveSection = (enemiesInTheWaveSection[wave][waveSection][1]) or 0
 	
 		end
 	end
@@ -210,8 +188,8 @@ function love.draw()
 	squareX = (screenWidth - squareSize) / 2
 	squareY = (screenHeight - squareSize) / 2
 	imageScale = math.min(squareSize / mothuel:getWidth(), squareSize / mothuel:getHeight())
-	 imageWidth = mothuel:getWidth() * imageScale
-	 imageHeight = mothuel:getHeight() * imageScale
+	imageWidth = mothuel:getWidth() * imageScale
+	imageHeight = mothuel:getHeight() * imageScale
 	local bgScreenX = backgroundWorldX - player.x + screenWidth / 2
 	local bgScreenY = backgroundWorldY - player.y + screenHeight / 2
 	love.graphics.draw(background, bgScreenX, bgScreenY, 0, 50, 50)	
