@@ -1,3 +1,4 @@
+--working world generation to spawn rocks.added stuff
 function love.load()
 	math.randomseed(os.time())
 	math.random(); math.random(); math.random()
@@ -53,21 +54,31 @@ function love.load()
 	enviorment = {
 		rock = { },
 		}
-	prevrockx = 0
-	prevrocky = 0
+
 end
 function genWorld()
-	local atempts = 0
-	while generateWorld do
-		local rockX = math.random(-backgroundWidth / 2, backgroundWidth / 2)
-		local rockY = math.random(-backgroundHeight / 2, backgroundHeight / 2)
-		local rockWidth = math.random(50, 150)
-		local rockHeight = math.random(50, 150)
-		table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight})
-		atempts = atempts + 1
-		if atempts > 1000 then
-			generateWorld = false
+	if generateWorld then
+		local atempts = 0
+		while generateWorld do
+			for _, rock in ipairs(enviorment.rock) do
+				if 0 > math.abs(rock.x - rockX) or 0 > math.abs(rock.y - rockY) then
+					rockX = math.random(-backgroundWidth * 25, backgroundWidth * 25)
+					rockY = math.random(-backgroundHeight * 25, backgroundHeight * 25)
+					attempts = atempts + 1
+					if atempts > 100 then
+						generateWorld = false
+					end
+				end
+			end
+			local rockWidth = math.random(50, 150)
+			local rockHeight = math.random(50, 150)
+			table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight})
 		end
+	end
+	if #enviorment.rock >= 0 then
+		generateWorld = false
+	else
+		generateWorld = true
 	end
 end
 function enemyspawn()
