@@ -42,6 +42,7 @@ function love.load()
 	love.mouse.setVisible(false)
 	backgroundWorldX = 1600 * -2.5
 	player = { x = 0, y = 0, health = 100, damage = 20 }
+	visibleChunks = false
 	wavecleared = false
 	paused = false
 	shop = false
@@ -52,33 +53,42 @@ function love.load()
 	angle = -99999999
 	generateWorld = true
 	enviorment = {
-		rock = { },
+		rock = {
 		}
-
+		}
+	chunks ={}
+	chunking = true
+	rockyou = true
+	chunkx = backgroundWorldX
+	chunky = backgroundWorldY
+	chunkWidth = backgroundWidth * 5
+	chunkHeight = backgroundHeight * 5
 end
 function genWorld()
-	if generateWorld then
-		local atempts = 0
-		while generateWorld do
-			for _, rock in ipairs(enviorment.rock) do
-				if 0 > math.abs(rock.x - rockX) or 0 > math.abs(rock.y - rockY) then
-					rockX = math.random(-backgroundWidth * 25, backgroundWidth * 25)
-					rockY = math.random(-backgroundHeight * 25, backgroundHeight * 25)
-					attempts = atempts + 1
-					if atempts > 100 then
-						generateWorld = false
-					end
-				end
+	while chunking do
+		table.insert(chunks, { x = chunkx, y = chunky, width = chunkWidth, height = chunkHeight })
+		chunkx = chunkx + chunkWidth
+		if chunkx >= backgroundWorldX + backgroundWidth * 50 then
+			chunkx = backgroundWorldX
+			chunky = chunky + chunkHeight
+			if chunky >= backgroundWorldY + backgroundHeight * 50 then
+				chunking = false
 			end
-			local rockWidth = math.random(50, 150)
-			local rockHeight = math.random(50, 150)
-			table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight})
 		end
 	end
-	if #enviorment.rock >= 0 then
-		generateWorld = false
-	else
-		generateWorld = true
+	if rockyou then
+		for _, chunk in ipairs(chunks) do
+			local rockWidth = math.random(50, 75)
+			local rockHeight = math.random(50, 75)
+			local rockX = math.random(chunk.x, chunk.x + chunk.width - 50)
+			local rockY = math.random(chunk.y, chunk.y + chunk.height - 50)
+			table.insert(enviorment.rock, { x = rockX, y = rockY, width = rockWidth, height = rockHeight })
+			rockcount = rockcount + 1
+			if rockcount >= 100 then
+				rockyou = false
+				break
+			end
+		end
 	end
 end
 function enemyspawn()
@@ -192,6 +202,13 @@ function love.mousepressed(mouseX, mouseY, button)
 			waveSection = 0
 			enemies = {}
 		end
+		if mouseX >= 10 and mouseX <= 10 + font:getWidth("rocks: " .. tostring(#enviorment.rock)) * 1.5 + 20 and mouseY >= 50 + 4 * (font:getHeight("Kill em all") * 1.5 + 30) and mouseY <= 50 + 4 * (font:getHeight("Kill em all") * 1.5 + 30) + font:getHeight("rocks: " .. tostring(#enviorment.rock)) * 1.5 + 20 + font:getHeight("see chunks: " .. tostring(visibleChunks)) * 1.5 + 20 then
+			if visibleChunks == false then
+				visibleChunks = true
+			else
+				visibleChunks = false
+			end
+		end
 	end
 end
 function love.draw()
@@ -241,12 +258,28 @@ function love.draw()
 		love.graphics.print(tostring(player.x), 10, 10)
 		love.graphics.print(tostring(player.y), 10, 30)
 	end
-	for i in ipairs (enviorment.rock) do
+	for _, rock in ipairs(enviorment.rock) do
 		love.graphics.setColor(0, 0, 0)
-		love.graphics.rectangle("fill", enviorment.rock[i].x - player.x + screenWidth / 2, enviorment.rock[i].y - player.y + screenHeight / 2, enviorment.rock[i].width, enviorment.rock[i].height)
+		love.graphics.rectangle("fill",
+			rock.x - player.x + screenWidth / 2,
+			rock.y - player.y + screenHeight / 2,
+			rock.width,
+			rock.height
+		)
 	end
 	for _, enemy in ipairs(enemies) do
 		drawenemy(enemy)
+	end
+	if visibleChunks then
+		love.graphics.setColor(1, 1, 0)
+		for _, chunk in ipairs(chunks) do
+			love.graphics.rectangle("line",
+				chunk.x - player.x + screenWidth / 2,
+				chunk.y - player.y + screenHeight / 2,
+				chunk.width,
+				chunk.height
+			)
+		end
 	end
 		if shop then
 		local function drawExitButton()
@@ -305,6 +338,7 @@ function love.draw()
 		drawDebugButton("End Wave", 10, 50 + 3 * (font:getHeight("Kill em all") * 1.5 + 30))
 		love.graphics.setColor(0, 0, 0)
 		drawDebugButton("rocks: " .. tostring(#enviorment.rock), 10, 50 + 4 * (font:getHeight("Kill em all") * 1.5 + 30))
+		drawDebugButton("see chunks: " .. tostring(visibleChunks), 10, 50 + 5 * (font:getHeight("Kill em all") * 1.5 + 30))
 		local debugMenuTitleHeight = font:getHeight("Dev Menu")
 		local debugMenuTitleWidth = font:getWidth("Dev Menu") 
 		love.graphics.rectangle("fill", 0, 0, debugMenuTitleWidth * 2 + 20, debugMenuTitleHeight * 2 + 20)
